@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>BAMS - Admin Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">BAMS</div>
+      <nav>
+        <a href="#" class="active">Students</a>
+        <a href="#" id="logout-link">Logout</a>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <header class="profile-header">
+        <div class="avatar">A</div>
+        <div>
+          <h1>Admin Panel</h1>
+          <p>Manage courses and view all students</p>
+        </div>
+      </header>
+
+      <section class="enrollments" style="margin-bottom: 32px;">
+        <h2>Create Course</h2>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <input type="text" id="course-code" placeholder="Code (e.g. CE401)" style="width:140px" />
+          <input type="text" id="course-name" placeholder="Course name" style="width:200px" />
+          <input type="number" id="course-hours" placeholder="Credit hours" style="width:120px" />
+          <input type="number" id="course-stage" placeholder="Stage" style="width:100px" />
+          <input type="text" id="course-college" placeholder="College" style="width:160px" />
+          <button onclick="createCourse()">Create</button>
+        </div>
+        <p id="course-message" class="error"></p>
+      </section>
+
+      <section class="enrollments">
+        <h2>All Students</h2>
+        <table id="students-table">
+          <thead>
+            <tr>
+              <th>Full Name</th>
+              <th>College</th>
+              <th>University</th>
+              <th>Stage</th>
+              <th>Section</th>
+              <th>Admission Year</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script>
+    requireAuth();
+
+    async function loadStudents() {
+      const students = await apiRequest("/admin/students");
+      document.querySelector("#students-table tbody").innerHTML = students.map(s => `
+        <tr>
+          <td>${s.full_name}</td>
+          <td>${s.college}</td>
+          <td>${s.university}</td>
+          <td>${s.stage}</td>
+          <td>${s.section}</td>
+          <td>${s.admission_year}</td>
+        </tr>
+      `).join("");
+    }
+
+    async function createCourse() {
+      const messageEl = document.getElementById("course-message");
+      messageEl.textContent = "";
+      try {
+        await apiRequest("/admin/courses", {
+          method: "POST",
+          body: JSON.stringify({
+            code: document.getElementById("course-code").value,
+            name: document.getElementById("course-name").value,
+            credit_hours: parseInt(document.getElementById("course-hours").value),
+            stage: parseInt(document.getElementById("course-stage").value),
+            college: document.getElementById("course-college").value,
+          }),
+        });
+        messageEl.style.color = "var(--emerald)";
+        messageEl.textContent = "Course created successfully.";
+      } catch (err) {
+        messageEl.style.color = "var(--rose)";
+        messageEl.textContent = err.message;
+      }
+    }
+
+    document.getElementById("logout-link").addEventListener("click", (e) => {
+      e.preventDefault();
+      logout();
+    });
+
+    loadStudents();
+  </script>
+</body>
+</html>

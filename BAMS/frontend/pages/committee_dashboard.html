@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>BAMS - Committee Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">BAMS</div>
+      <nav>
+        <a href="#" class="active">Pending Review</a>
+        <a href="#" id="logout-link">Logout</a>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <header class="profile-header">
+        <div class="avatar">C</div>
+        <div>
+          <h1>Examination Committee</h1>
+          <p>Enter final grades and review pending cases</p>
+        </div>
+      </header>
+
+      <section class="enrollments">
+        <h2>Pending Review (Total 45-49)</h2>
+        <table id="pending-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Student</th>
+              <th>Course</th>
+              <th>Formative</th>
+              <th>Final Grade</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <section class="enrollments" style="margin-top: 32px;">
+        <h2>Enter Final Grade (any enrollment ID)</h2>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <input type="number" id="enrollment-id" placeholder="Enrollment ID" style="width:140px" />
+          <input type="number" id="final-grade" placeholder="Final grade (0-50)" style="width:160px" />
+          <button onclick="submitFinalGrade()">Submit</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script>
+    requireAuth();
+
+    async function loadPending() {
+      const pending = await apiRequest("/committee/pending-review");
+      document.querySelector("#pending-table tbody").innerHTML = pending.map(e => `
+        <tr>
+          <td>${e.id}</td>
+          <td>${e.student_id}</td>
+          <td>${e.course_id}</td>
+          <td>${e.formative_grade ?? "-"}</td>
+          <td>${e.final_grade ?? "-"}</td>
+          <td><span class="status-pill status-${e.status}">${e.status.replace("_", " ")}</span></td>
+        </tr>
+      `).join("");
+    }
+
+    async function submitFinalGrade() {
+      const id = document.getElementById("enrollment-id").value;
+      const grade = parseFloat(document.getElementById("final-grade").value);
+      try {
+        await apiRequest(`/committee/enrollments/${id}/final-grade`, {
+          method: "PUT",
+          body: JSON.stringify({ final_grade: grade }),
+        });
+        loadPending();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    document.getElementById("logout-link").addEventListener("click", (e) => {
+      e.preventDefault();
+      logout();
+    });
+
+    loadPending();
+  </script>
+</body>
+</html>
